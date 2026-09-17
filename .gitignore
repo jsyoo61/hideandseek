@@ -173,3 +173,5 @@ upload.*
 .ftpconfig
 .ftpignore
 data/
+*.p
+*.pt

@@ -9,7 +9,7 @@ with open("README.md", "r") as fh:
 setuptools.setup(
     name="hideandseek", # Replace with your own username
     version=__version__,
-    author="JaeSung Yoo",
+    author="Jaesung Yoo",
     author_email="jsyoo61@unc.edu",
     description="library for deep learning and privacy preserving deep learning",
     long_description=long_description,
@@ -22,5 +22,5 @@ setuptools.setup(
         "Operating System :: OS Independent",
     ],
     python_requires='>=3.6',
-    install_requires=['numpy','pandas','matplotlib','hydra-core','tools-jsyoo61']
+    install_requires=['numpy','pandas','matplotlib','hydra-core','tools']
 )

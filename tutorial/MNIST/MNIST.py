@@ -1,25 +1,22 @@
 # %%
 import logging
-
+import os
+import sys
 
 import hydra
-from omegaconf import OmegaConf, DictConfig
+from omegaconf import OmegaConf
 import torch
 
 # %%
-import sys
-import os
-print(os.getcwd())
-sys.path.append(os.path.dirname(os.getcwd()))
+# Make local modules (dataset.py, model.py) importable regardless of the
+# working directory this script/cell is run from, and prefer this repo's own
+# hideandseek source over whatever may be pip-installed.
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__)) if '__file__' in dir() else os.getcwd()
+REPO_DIR = os.path.dirname(os.path.dirname(PROJECT_DIR))
+sys.path.insert(0, PROJECT_DIR)
+sys.path.insert(0, REPO_DIR)
+
 import hideandseek as hs
-
-PROJECT_DIR=os.path.join(os.getcwd())
-
-# import os
-# os.getcwd()
-# PROJECT_DIR='/home/jaesungyoo/programming/hideandseek/tutorial'
-# os.chdir(PROJECT_DIR)
-# os.listdir()
 
 # %%
 # to enable logging from hideandseek
@@ -31,52 +28,58 @@ log.setLevel(logging.INFO)
 hydra.core.global_hydra.GlobalHydra.instance().clear()
 hydra.initialize_config_dir(config_dir=os.path.join(PROJECT_DIR, 'conf'))
 overrides = [
-'data=MNIST',
-'model=Resnet',
-'train.batch_size=128',
-'train.epoch=10',
+    f'path.project={PROJECT_DIR}',
+    'data=MNIST',
+    'model=Resnet',
+    'train.batch_size=128',
+    'train.epoch=10',
 ]
 cfg = hydra.compose(config_name='train_cfg', overrides=overrides)
 print(OmegaConf.to_yaml(cfg))
 
 # %%
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-path = {'model': 'exp/model', 'node': 'exp/node'}
+network_dir = os.path.join(PROJECT_DIR, 'exp', 'network')
 
 # %%
 # Settings for training
 data = hydra.utils.instantiate(cfg.data.dataset)
 train_dataset, test_dataset = data['dataset']['train'], data['dataset']['test']
-log.info(data.keys())
+log.info(data['info'])
 
 criterion = hydra.utils.instantiate(cfg.train.loss, dataset=train_dataset)
 
-model = hydra.utils.instantiate(cfg.model, info=data['info'])
-log.info(model)
-kwargs = {'model': model, 'dataset': train_dataset, 'validation': None, 'cfg_train': cfg.train,
-        'criterion': criterion, 'model_dir': path['model'], 'node_dir': path['node'], 'verbose': True, 'amp': False}
+network = hydra.utils.instantiate(cfg.model, info=data['info'])
+log.info(network)
 
-node = hs.N.Node(**kwargs)
+kwargs = {'network': network, 'train_dataset': train_dataset, 'cfg_train': cfg.train,
+        'criterion': criterion, 'network_dir': network_dir, 'verbose': True, 'amp': False}
+
+trainer = hs.Trainer(**kwargs)
 
 # %%
 # train
-node.model.to(device)
-node.train() # train for specified epoch in cfg_train
+trainer.network.to(device)
+trainer.train() # train for the number of epochs specified in cfg_train
 
 # %%
-node.train(epoch=2) # train for explicit number of epochs
-node.train(step=10) # train for explicit number of updates
-node.model.cpu()
+trainer.train(epoch=2) # train for an explicit number of epochs
+trainer.train(step=10) # train for an explicit number of updates
+trainer.network.cpu()
 
 # %%
-# Save best model (Early stopping)
-node.save(best=True)
-node.load()
+# Save/load the trained network
+# (no val_dataset was given, so there's no early stopping: "best" just saves the current network)
+trainer.save(best=True)
+trainer.load()
 
 # %%
 # Evaluation
-node.model.to(device)
-results = hs.E.test(node, test_dataset, test_batch_size=256)
-log.info(result.keys())
+trainer.network.to(device)
+results = hs.E.forward_model(trainer.model, test_dataset, batch_size=256, targets_type='categorical')
+log.info(results.keys())
 
 score = hs.E.classification_score(results)
+log.info(score)
+
+# %%

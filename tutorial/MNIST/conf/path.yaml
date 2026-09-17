@@ -1,5 +1,4 @@
 
 path:
-  # project: /home/jaesungyoo/programming/hideandseek/tutorial
-  project: /Users/jsyoo/Mirror/programming/PyPI/hideandseek/tutorial
+  project: ??? # overridden at runtime from MNIST.py with the tutorial/MNIST directory
   data: ${path.project}/data

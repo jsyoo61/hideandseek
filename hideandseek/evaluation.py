@@ -107,8 +107,9 @@ def forward_network(network, dataset, forward_f=None, batch_size=64, targets_typ
     if forward_f is None:
         if targets_type is None and hasattr(dataset, 'targets_type'):
             targets_type = dataset.targets_type
+
+        if targets_type is not None:
             forward_f = get_forward_f(targets_type)
-            
         else:
             forward_f = _forward
     forward_f = partial(forward_f, network=network)
@@ -191,8 +192,12 @@ def evaluate(result, metrics):
                 message = f'Error at metric: {metric}, len(result): {len(result)}\n'
             else:
                 message = f'Error at metric: {metric}, type(result): {type(result)}\n'
-            e.add_note(message)
-            raise e
+                
+            # e.add_note(message)
+            # raise e
+
+            message = str(e)+'\n'+message
+            raise type(e)(message)
     elif isinstance(metrics, (list, tuple)):
         scores = []
         for metric in metrics:
@@ -459,9 +464,9 @@ def multihead_accuracy_score_score(y_score, y):
 # All scores for each task type
 def regression_score(result):
     '''
-    :param result: dict with the following keys: [y_hat, y]
+    :param result: dict with the following keys: [y_hat, y_true]
     '''
-    y_hat, y = result['y_hat'], result['y']
+    y_hat, y = result['y_hat'], result['y_true']
     l1 = l1_score(y_hat, y)
     mse = mse_score(y_hat, y)
     r2 = r2_score(y_hat, y)
@@ -476,13 +481,13 @@ def regression_score(result):
 
 def classification_score(result, multi_class='ovr', discard_ovr=False):
     '''
-    :param result: dict with the following keys: [y_pred, y_score, y]
+    :param result: dict with the following keys: [y_pred, y_score, y_true]
 
 
     y_score: array of shape (N, n_classes)
-    y: array of shape (N,)
+    y_true: array of shape (N,)
     '''
-    y_pred, y_score, y_true = result['y_pred'], result['y_score'], result['y']
+    y_pred, y_score, y_true = result['y_pred'], result['y_score'], result['y_true']
 
     # classification_result = classification_report_full(y_true, y_pred, discard_ovr=discard_ovr)
     classification_result = classification_report_full(result, discard_ovr=discard_ovr)
@@ -502,13 +507,13 @@ def classification_score(result, multi_class='ovr', discard_ovr=False):
 
 def multihead_classification_score(result):
     '''
-    :param result: dict with the following keys: [y_pred, y_score, y]
+    :param result: dict with the following keys: [y_pred, y_score, y_true]
 
 
     y_score: array of shape (N, subtype, n_classes)
-    y: array of shape (N, subtype)
+    y_true: array of shape (N, subtype)
     '''
-    y_pred, y_score, y = result['y_pred'], result['y_score'], result['y']
+    y_pred, y_score, y = result['y_pred'], result['y_score'], result['y_true']
     multihead_accuracy = multihead_accuracy_score(y_pred, y)
 
     scores = {

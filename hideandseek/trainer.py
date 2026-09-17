@@ -527,13 +527,13 @@ class Trainer:
     def load(self, path=None):
         '''
         load state_dict() and network:
-        path/node.p -> state_dict
+        path/model.p -> state_dict
         path/network.pt -> network.state_dict
         '''
         path = self.network_dir if path is None else path
         self.print(f'[Node: {self.name}]')
 
-        state_dict_path = os.path.join(path, 'node.p')
+        state_dict_path = os.path.join(path, 'model.p')
         self.print(f'[load] Loading from path: {state_dict_path}')
         state_dict = tools.load_pickle(state_dict_path)
         self.print(f'[load] Updating: {list(state_dict.keys())}')

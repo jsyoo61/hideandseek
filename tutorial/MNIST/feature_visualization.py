@@ -43,6 +43,7 @@ features = hs.fv.feature_visualize(objective, data, maximize, lr, updates, thres
 
 # %%
 images=np.transpose(features.cpu().numpy(), (0, 2, 3, 1))
-plt.imshow(images[0])
-plt.imshow(images[1])
-plt.imshow(images[2])
+fig, axes = plt.subplots(1, len(images))
+for ax, image in zip(axes, images):
+    ax.imshow(image)
+plt.show()
