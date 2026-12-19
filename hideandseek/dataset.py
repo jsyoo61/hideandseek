@@ -67,3 +67,41 @@ class SimpleDataset(Dataset):
 
     def __len__(self):
         return len(self.y)
+
+class ImageDataset(Dataset):
+    '''
+    must specify get_f if you want to load directly from drive.
+    '''
+    def __init__(self, data, targets, get_f=None, grayscale=False, targets_type=None, targets_dtype=None):
+        self.data = data
+        self.targets = targets
+        self.get_f = get_f
+        self.grayscale = grayscale
+
+        self.targets_type = infer_targets_type(self.targets) if targets_type is None else targets_type
+        self.targets_dtype = infer_targets_dtype(self.targets_type) if targets_dtype is None else targets_dtype
+
+    def __getitem__(self, idx):
+        # Resize to 224?
+        x = self.get_f(self.data[idx]) if self.get_f is not None else self.data[idx] # if get_f is none, it will most likely raise an error
+        x = torch.as_tensor(x, dtype=torch.float32)
+        y = torch.as_tensor(self.targets[idx], dtype=self.targets_dtype)
+        return {'x':x, 'y':y}
+
+    def __len__(self):
+        return len(self.targets)
+
+    def get_y_all(self):
+        '''Fast path for hideandseek.loss.weighted_crossentropy_loss, avoids loading every x.'''
+        return torch.as_tensor(self.targets, dtype=self.targets_dtype)
+
+class DictDataset(Dataset):
+    def __init__(self, tensor_dict):
+        assert issubclass(type(tensor_dict), dict)
+        self.dict = tensor_dict
+
+    def __getitem__(self, idx):
+        return {key: tensor[idx] for key, tensor in self.dict.items()}
+
+    def __len__(self):
+        return len(self.dict[list(self.dict.keys())[0]])

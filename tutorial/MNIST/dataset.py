@@ -5,6 +5,8 @@ import torch.utils.data as D
 import torchvision
 import torchvision.transforms as transforms
 
+import tools as T
+
 # %%
 def MNIST(root):
     train_dataset = torchvision.datasets.MNIST(root=root, train=True, download=True, transform=transforms.ToTensor())
@@ -41,9 +43,18 @@ def CIFAR10(root):
     train_data = torch.as_tensor(train_dataset.data).permute(0, 3, 1, 2)/255
     test_data = torch.as_tensor(test_dataset.data).permute(0, 3, 1, 2)/255
 
+    # Consider splitting validation set
+    # train_i, val_i = T.sklearn.model_selection.stratified_train_test_split_i(y_train, test_size=0.2, random_state=42)
+    # x_train, x_val = x_train[train_i], x_train[val_i]
+    # y_train, y_val = y_train[train_i], y_train[val_i]
+    # val_dataset.targets_type = 'categorical'
+
     dataset_kwargs = {'get_f': None, 'grayscale': False, 'targets_type': 'categorical'}
     train_dataset = ImageDataset(data=train_data, targets=np.array(train_dataset.targets), **dataset_kwargs)
     test_dataset = ImageDataset(data=test_data, targets=np.array(test_dataset.targets), **dataset_kwargs)
+
+    train_dataset.targets_type = 'categorical'
+    test_dataset.targets_type = 'categorical'
 
     data = {
     'info': {

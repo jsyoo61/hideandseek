@@ -543,6 +543,11 @@ class Trainer:
         self.print(f'[load] Loading network from: {network_path}')
         self.network.load_state_dict(torch.load(network_path))
 
+    def clear_cache(self):
+        if self.earlystopper is not None: # Remove temporary networks
+            if os.path.exists(self.earlystopper.save_dir): shutil.rmtree(self.earlystopper.save_dir)
+
+
 class EarlyStopper():
     """
     Returns True if the metric has stopped improving for the given number of patience steps.

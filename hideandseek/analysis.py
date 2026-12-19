@@ -69,7 +69,7 @@ def filter_independent_variables(df):
 
     return unique_var
 
-def get_sweep_cfg(dir_list, include_subdir=False, multiprocess=False):
+def get_sweep_cfg(dir_list, multiprocess=False):
     if multiprocess:
         with multiprocessing.Pool() as p:
             l_cfg = p.map(load_cfg, tqdm(dir_list))
@@ -79,10 +79,6 @@ def get_sweep_cfg(dir_list, include_subdir=False, multiprocess=False):
 
     df_cfg = pd.DataFrame(l_cfg)
     df_overrides = pd.DataFrame(l_overrides)
-
-    if include_subdir:
-        l_subdir = [os.path.basename(d) for d in dir_list]
-        df_overrides['subdir'] = l_subdir
 
     return df_cfg, df_overrides
 

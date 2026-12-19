@@ -1,6 +1,7 @@
 # %%
 import logging
 import os
+import shutil
 import sys
 
 import hydra
@@ -76,10 +77,20 @@ trainer.load()
 # %%
 # Evaluation
 trainer.network.to(device)
-results = hs.E.forward_model(trainer.model, test_dataset, batch_size=256, targets_type='categorical')
-log.info(results.keys())
+result = hs.E.forward_model(trainer.model, test_dataset, batch_size=256, targets_type='categorical')
+log.info(result.keys())
 
-score = hs.E.classification_score(results)
+score = hs.E.classification_score(result)
 log.info(score)
 
+# %%
+if cfg.save_model:
+    trainer.save('network')
+else:
+    shutil.rmtree('network')  
+
+if os.path.exists('network_temp'): shutil.rmtree('network_temp')
+
+if cfg.save_result:
+    T.save_pickle(result, 'result.p')
 # %%
